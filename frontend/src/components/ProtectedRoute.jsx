@@ -2,8 +2,8 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import LoadingSpinner from './LoadingSpinner'
 
-const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth()
+const ProtectedRoute = ({ children, allowedRoles }) => {
+  const { isAuthenticated, user, loading } = useAuth()
   const location = useLocation()
 
   // Show loading spinner while checking authentication
@@ -20,7 +20,18 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
 
-  // If authenticated, render the protected component
+  // If allowedRoles is specified, check if user has the required role
+  if (allowedRoles && allowedRoles.length > 0) {
+    if (!user || !allowedRoles.includes(user.role)) {
+      // Redirect to appropriate dashboard based on user role
+      const redirectPath = user?.role === 'recruiter' 
+        ? '/recruiter-dashboard' 
+        : '/candidate-dashboard'
+      return <Navigate to={redirectPath} replace />
+    }
+  }
+
+  // If authenticated and has required role, render the protected component
   return children
 }
 

@@ -118,6 +118,39 @@ class AnalysisSchema {
             type: 'array',
             items: { type: 'string' },
             description: 'Skills that could be added to improve the resume'
+          },
+          skillMatchPercentage: {
+            type: 'number',
+            description: 'Percentage match of skills (0-100)'
+          },
+          experienceRelevancePercentage: {
+            type: 'number',
+            description: 'Percentage relevance of experience (0-100)'
+          },
+          resumeQualityScore: {
+            type: 'number',
+            description: 'Overall resume quality score (0-10)'
+          },
+          jobDescriptionMatchPercentage: {
+            type: 'number',
+            description: 'Match percentage to ideal job description (0-100)'
+          },
+          projectRelevanceScore: {
+            type: 'number',
+            description: 'Score of relevance of projects (0-10)'
+          },
+          roleFitClassification: {
+            type: 'string',
+            description: 'Technical classification (e.g., Backend, Frontend, Data, DevOps)'
+          },
+          dynamicAttributes: {
+            type: 'object',
+            properties: {
+              certifications: { type: 'array', items: { type: 'string' } },
+              cloudTools: { type: 'array', items: { type: 'string' } },
+              languages: { type: 'array', items: { type: 'string' } }
+            },
+            description: 'Unstructured attributes dynamically pulled for custom filtering'
           }
         }
       },
@@ -185,7 +218,18 @@ class AnalysisSchema {
       softSkills: [],
       careerLevel: '',
       suitableRoles: [],
-      missingSkills: []
+      missingSkills: [],
+      skillMatchPercentage: 0,
+      experienceRelevancePercentage: 0,
+      resumeQualityScore: 0,
+      jobDescriptionMatchPercentage: 0,
+      projectRelevanceScore: 0,
+      roleFitClassification: 'Other',
+      dynamicAttributes: {
+        certifications: [],
+        cloudTools: [],
+        languages: []
+      }
     };
   }
 
@@ -196,7 +240,7 @@ class AnalysisSchema {
    */
   formatResponse(data) {
     const timestamp = new Date().toISOString();
-    
+
     return {
       success: true,
       data: {

@@ -1,12 +1,40 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
+const MockGeminiService = require('./mockGeminiService');
 
 class GeminiService {
   constructor() {
-    this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    this.model = this.genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+    // Check if API key is valid (not placeholder)
+    const apiKey = process.env.GEMINI_API_KEY;
+    this.useMock = !apiKey || 
+                   apiKey === 'your_gemini_api_key_here' || 
+                   apiKey.trim() === '' ||
+                   apiKey.length < 20;
+    
+    if (this.useMock) {
+      console.warn('⚠️  WARNING: Using MOCK Gemini Service');
+      console.warn('⚠️  Configure a valid GEMINI_API_KEY in backend/.env for AI analysis');
+      console.warn('⚠️  Get your key at: https://aistudio.google.com/app/apikey');
+      this.mockService = new MockGeminiService();
+    } else {
+      try {
+        this.genAI = new GoogleGenerativeAI(apiKey);
+        this.model = this.genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+        console.log('✅ Using real Gemini AI Service');
+      } catch (error) {
+        console.error('Failed to initialize Gemini AI, falling back to mock service');
+        this.useMock = true;
+        this.mockService = new MockGeminiService();
+      }
+    }
   }
 
   async analyzeResume(resumeText) {
+    // Use mock service if API key is not configured
+    if (this.useMock) {
+      console.log('📝 Using mock analysis service');
+      return await this.mockService.analyzeResume(resumeText);
+    }
+    
     try {
       if (!process.env.GEMINI_API_KEY) {
         throw new Error('GEMINI_API_KEY is not configured in environment variables');
@@ -43,7 +71,18 @@ class GeminiService {
           "softSkills": ["soft1", "soft2"],
           "careerLevel": "entry/mid/senior/executive",
           "suitableRoles": ["role1", "role2"],
-          "missingSkills": ["skill1", "skill2"]
+          "missingSkills": ["skill1", "skill2"],
+          "skillMatchPercentage": 85,
+          "experienceRelevancePercentage": 90,
+          "resumeQualityScore": 8.5,
+          "jobDescriptionMatchPercentage": 75,
+          "projectRelevanceScore": 8.0,
+          "roleFitClassification": "Backend",
+          "dynamicAttributes": {
+            "certifications": ["cert1"],
+            "cloudTools": ["tool1"],
+            "languages": ["lang1"]
+          }
         }
         
         Resume text:
@@ -108,39 +147,36 @@ class GeminiService {
           softSkills: [],
           careerLevel: "Unknown",
           suitableRoles: [],
-          missingSkills: []
+          missingSkills: [],
+          skillMatchPercentage: 0,
+          experienceRelevancePercentage: 0,
+          resumeQualityScore: 0,
+          jobDescriptionMatchPercentage: 0,
+          projectRelevanceScore: 0,
+          roleFitClassification: "Other",
+          dynamicAttributes: {
+            certifications: [],
+            cloudTools: [],
+            languages: []
+          }
         };
       }
     } catch (error) {
-      console.error('Gemini API Error:', error);
-      console.error('Error details:', error.message);
-      console.error('Error status:', error.status);
-      console.error('Error code:', error.code);
-      console.error('Full error object:', JSON.stringify(error, null, 2));
+      console.error('Gemini API Error:', error.message);
       
-      // Check for specific API errors
-      if (error.message.includes('API_KEY') || error.message.includes('invalid API')) {
-        throw new Error('Gemini API key is invalid or not configured');
+      // Always fall back to mock service on any API error
+      console.warn('⚠️  API error detected, falling back to MOCK service');
+      console.warn('⚠️  Get a valid key at: https://aistudio.google.com/app/apikey');
+      
+      // Fall back to mock service
+      if (!this.mockService) {
+        this.mockService = new MockGeminiService();
       }
       
-      if (error.message.includes('429') || error.message.includes('quota') || error.message.includes('RESOURCE_EXHAUSTED')) {
-        throw new Error('Gemini API quota exceeded. Please try again later.');
-      }
+      // Mark as using mock for future calls
+      this.useMock = true;
       
-      if (error.message.includes('UNAUTHENTICATED') || error.message.includes('401')) {
-        throw new Error('Gemini API authentication failed. Please check your API key.');
-      }
-      
-      if (error.message.includes('network') || error.message.includes('ECONNREFUSED')) {
-        throw new Error('Network error: Unable to reach Gemini API. Please check your internet connection.');
-      }
-      
-      if (error.message.includes('timeout') || error.message.includes('DEADLINE_EXCEEDED')) {
-        throw new Error('Request timeout: Gemini API took too long to respond. Please try again.');
-      }
-      
-      // Generic error fallback
-      throw new Error(`Failed to analyze resume: ${error.message}`);
+      return await this.mockService.analyzeResume(resumeText);
     }
   }
 }

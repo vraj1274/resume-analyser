@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect } from 'react'
+import axiosInstance from '../config/axiosConfig'
 
 const AuthContext = createContext()
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export const useAuth = () => {
   const context = useContext(AuthContext)
@@ -21,30 +23,21 @@ export const AuthProvider = ({ children }) => {
       try {
         const token = localStorage.getItem('authToken')
         const userData = localStorage.getItem('userData')
-        
+
         if (token && userData) {
           // Verify token with backend
           try {
-            const response = await fetch('http://localhost:5000/api/auth/verify', {
-              method: 'GET',
+            const response = await axiosInstance.get('/api/auth/verify', {
               headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
               }
             })
 
-            if (response.ok) {
-              const data = await response.json()
-              if (data.success) {
-                setIsAuthenticated(true)
-                setUser(JSON.parse(userData))
-              } else {
-                // Token is invalid, clear local storage
-                localStorage.removeItem('authToken')
-                localStorage.removeItem('userData')
-              }
+            if (response.data.success) {
+              setIsAuthenticated(true)
+              setUser(JSON.parse(userData))
             } else {
-              // Token verification failed, clear local storage
+              // Token is invalid, clear local storage
               localStorage.removeItem('authToken')
               localStorage.removeItem('userData')
             }
